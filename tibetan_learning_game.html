@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>藏文勇者村｜線上藏文學習小遊戲</title>
+<style>
+  :root{--bg:#f7f3e8;--card:#fffaf0;--ink:#2b2118;--accent:#8a5a2b;--good:#198754;--bad:#b02a37;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;background:linear-gradient(180deg,#fbf7ee,#efe2c8);color:var(--ink)}
+  header{padding:24px 16px;text-align:center;background:#7b4f25;color:white}
+  header h1{margin:0;font-size:30px}
+  header p{margin:8px 0 0;opacity:.92}
+  main{max-width:900px;margin:24px auto;padding:0 16px}
+  .panel{background:var(--card);border:1px solid #e0c79e;border-radius:18px;padding:18px;box-shadow:0 10px 30px #0001;margin-bottom:16px}
+  .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+  button{border:0;border-radius:12px;padding:13px 16px;font-size:16px;cursor:pointer;background:#8a5a2b;color:white}
+  button.secondary{background:#d9c29c;color:#2b2118}
+  button.option{width:100%;text-align:left;background:white;color:#2b2118;border:1px solid #dcc39b;margin:7px 0}
+  button.option:hover{background:#fff0cc}
+  button:disabled{opacity:.55;cursor:not-allowed}
+  .game{display:none}
+  .topbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+  .badge{background:#ead7b6;border-radius:999px;padding:7px 12px;font-weight:700}
+  .tibetan{font-family:"Noto Serif Tibetan","Microsoft Himalaya","Kailasa",serif;font-size:80px;line-height:1.2;text-align:center;margin:22px 0 8px}
+  .question{text-align:center;font-size:22px;margin:8px 0 16px}
+  .hint{font-size:14px;color:#6e5b46;text-align:center;min-height:22px}
+  .result{font-weight:800;text-align:center;min-height:28px;margin:8px 0}
+  .good{color:var(--good)} .bad{color:var(--bad)}
+  .progress{height:12px;background:#ead7b6;border-radius:999px;overflow:hidden}
+  .bar{height:100%;width:0%;background:#8a5a2b;transition:.25s}
+  .map{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+  .stage{padding:9px 12px;background:#eee0c8;border-radius:12px}
+  .stage.on{background:#8a5a2b;color:white}
+  footer{text-align:center;color:#6e5b46;padding:28px 10px;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>藏文勇者村</h1>
+  <p>30字母、四音符、佛學詞彙與基礎文法闖關</p>
+</header>
+
+<main>
+  <section class="panel intro">
+    <h2>選擇關卡</h2>
+    <div class="modes">
+      <button onclick="startGame('letters')">字母村：30字母</button>
+      <button onclick="startGame('vowels')">音符森林：四音符</button>
+      <button onclick="startGame('words')">佛學詞彙：藏中配對</button>
+      <button onclick="startGame('grammar')">文法寺院：音節結構</button>
+    </div>
+    <div class="map">
+      <span class="stage">字母村</span><span class="stage">音符森林</span><span class="stage">佛學詞彙</span><span class="stage">文法寺院</span><span class="stage">心經神殿</span>
+    </div>
+  </section>
+
+  <section class="panel game" id="game">
+    <div class="topbar">
+      <span class="badge" id="modeName">關卡</span>
+      <span class="badge">❤️ 生命 <span id="life">3</span></span>
+      <span class="badge">⭐ 分數 <span id="score">0</span></span>
+      <span class="badge">第 <span id="num">1</span> / <span id="total">10</span> 題</span>
+    </div>
+    <div class="progress" style="margin-top:12px"><div class="bar" id="bar"></div></div>
+    <div class="tibetan" id="prompt">ཀ</div>
+    <div class="question" id="question">請選出正確答案</div>
+    <div id="options"></div>
+    <div class="result" id="result"></div>
+    <div class="hint" id="hint"></div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:12px">
+      <button class="secondary" onclick="nextQuestion()" id="nextBtn" disabled>下一題</button>
+      <button class="secondary" onclick="resetToMenu()">回選單</button>
+    </div>
+  </section>
+</main>
+
+<footer>建議用 Chrome / Edge 開啟；若藏文字型顯示不完整，可安裝 Noto Serif Tibetan。</footer>
+
+<script>
+const letters = [
+ ['ཀ','ka'],['ཁ','kha'],['ག','ga'],['ང','nga'],['ཅ','ca'],['ཆ','cha'],['ཇ','ja'],['ཉ','nya'],
+ ['ཏ','ta'],['ཐ','tha'],['ད','da'],['ན','na'],['པ','pa'],['ཕ','pha'],['བ','ba'],['མ','ma'],
+ ['ཙ','tsa'],['ཚ','tsha'],['ཛ','dza'],['ཝ','wa'],['ཞ','zha'],['ཟ','za'],['འ',"'a"],['ཡ','ya'],
+ ['ར','ra'],['ལ','la'],['ཤ','sha'],['ས','sa'],['ཧ','ha'],['ཨ','a']
+];
+
+const vowels = [
+ ['ཀི','ki','ཀ + ི'],['ཀུ','ku','ཀ + ུ'],['ཀེ','ke','ཀ + ེ'],['ཀོ','ko','ཀ + ོ'],
+ ['ཁི','khi','ཁ + ི'],['ཁུ','khu','ཁ + ུ'],['ཁེ','khe','ཁ + ེ'],['ཁོ','kho','ཁ + ོ'],
+ ['གི','gi','ག + ི'],['གུ','gu','ག + ུ'],['གེ','ge','ག + ེ'],['གོ','go','ག + ོ'],
+ ['མི','mi','མ + ི'],['མུ','mu','མ + ུ'],['མེ','me','མ + ེ'],['མོ','mo','མ + ོ'],
+ ['རི','ri','ར + ི'],['རུ','ru','ར + ུ'],['རེ','re','ར + ེ'],['རོ','ro','ར + ོ']
+];
+
+const words = [
+ ['ངོ་ཚ།','慚','ngo tsha'],['ཆུ།','水','chu'],['དུ་བ།','煙','du ba / du wa'],['མེ།','火','me'],
+ ['ཚ་བ།','辛味／熱','tsha ba / tsha wa'],['ཡི་གེ།','文字','yi ge'],['ལེ་ལོ།','懈怠','le lo'],['ས།','地','sa'],
+ ['རི་བོ།','山','ri bo / ri wo'],['བླ་མ།','上師','bla ma'],['ཆོས།','法','chos'],['སེམས།','心','sems']
+];
+
+const grammar = [
+ ['藏文三十字母分為幾組？','七組半',['五組','七組半','八組','三十組']],
+ ['每個藏文字母本身都帶有哪個母音？','a',['a','i','u','o']],
+ ['藏文音節中，用來隔開音節的小點稱為？','tsheg / ཚེག',['shad / ཤད','tsheg / ཚེག','Wylie','gi gu']],
+ ['句子停頓或句尾常用的豎線稱為？','shad / ཤད',['tsheg / ཚེག','shad / ཤད','na ro','zhabs kyu']],
+ ['四個母音符號中，讓 a 變成 o 的是？','na ro / ོ',['gi gu / ི','zhabs kyu / ུ','greng bu / ེ','na ro / ོ']],
+ ['單音節最大組合中，提供子音與母音的是？','基本字母／基字',['前加字母','上加字母','基本字母／基字','再後加字母']],
+ ['ཀུ 的傳統拼讀可理解為？','ka + zhabs kyu → ku',['ka + gi gu → ki','ka + zhabs kyu → ku','ka + na ro → ko','ka + greng bu → ke']],
+ ['Wylie 羅馬轉寫主要是？','表形，不一定表實際讀音',['只表實際讀音','表形，不一定表實際讀音','中文注音','梵文字母']]
+];
+
+let deck=[], idx=0, score=0, life=3, answered=false, currentMode='letters';
+
+function shuffle(a){return [...a].sort(()=>Math.random()-0.5)}
+function choice(a){return a[Math.floor(Math.random()*a.length)]}
+function startGame(mode){
+  currentMode=mode; idx=0; score=0; life=3; answered=false;
+  document.querySelector('.intro').style.display='none';
+  document.getElementById('game').style.display='block';
+  document.getElementById('modeName').textContent = {letters:'字母村',vowels:'音符森林',words:'佛學詞彙',grammar:'文法寺院'}[mode];
+  deck = makeDeck(mode);
+  document.getElementById('total').textContent = deck.length;
+  renderQuestion();
+}
+function makeDeck(mode){
+  if(mode==='letters') return shuffle(letters).slice(0,10).map(x=>({prompt:x[0], answer:x[1], q:'請選出正確 Wylie 羅馬轉寫', pool:letters.map(y=>y[1]), hint:'三十字母依七組半排列。'}));
+  if(mode==='vowels') return shuffle(vowels).slice(0,10).map(x=>({prompt:x[0], answer:x[1], q:'請選出正確拼音', pool:vowels.map(y=>y[1]), hint:x[2]}));
+  if(mode==='words') return shuffle(words).slice(0,10).map(x=>({prompt:x[0], answer:x[1], q:'請選出中文意思', pool:words.map(y=>y[1]), hint:'拼音：'+x[2]}));
+  return shuffle(grammar).slice(0,8).map(x=>({prompt:'📜', answer:x[1], q:x[0], pool:x[2], hint:'文法基礎題'}));
+}
+function renderQuestion(){
+  answered=false;
+  const item=deck[idx];
+  document.getElementById('num').textContent=idx+1;
+  document.getElementById('score').textContent=score;
+  document.getElementById('life').textContent=life;
+  document.getElementById('bar').style.width=((idx)/deck.length*100)+'%';
+  document.getElementById('prompt').textContent=item.prompt;
+  document.getElementById('question').textContent=item.q;
+  document.getElementById('result').textContent='';
+  document.getElementById('hint').textContent='';
+  document.getElementById('nextBtn').disabled=true;
+  const wrong=shuffle(item.pool.filter(x=>x!==item.answer)).slice(0,3);
+  const opts=shuffle([item.answer,...wrong]);
+  document.getElementById('options').innerHTML=opts.map(o=>`<button class="option" onclick="answer('${escapeHtml(o)}')">${o}</button>`).join('');
+}
+function escapeHtml(s){return String(s).replaceAll("'","&#39;")}
+function answer(selected){
+  if(answered) return; answered=true;
+  const item=deck[idx];
+  document.querySelectorAll('.option').forEach(b=>b.disabled=true);
+  if(selected.replaceAll('&#39;',"'")===item.answer){
+    score+=10;
+    document.getElementById('result').innerHTML='<span class="good">✅ 答對了！經驗值 +10</span>';
+  }else{
+    life-=1;
+    document.getElementById('result').innerHTML=`<span class="bad">❌ 答錯了。正確答案：${item.answer}</span>`;
+  }
+  document.getElementById('score').textContent=score;
+  document.getElementById('life').textContent=life;
+  document.getElementById('hint').textContent=item.hint;
+  document.getElementById('nextBtn').disabled=false;
+  if(life<=0 || idx===deck.length-1){ document.getElementById('nextBtn').textContent='看結果'; }
+}
+function nextQuestion(){
+  if(life<=0 || idx===deck.length-1){ finish(); return; }
+  idx++; document.getElementById('nextBtn').textContent='下一題'; renderQuestion();
+}
+function finish(){
+  document.getElementById('bar').style.width='100%';
+  document.getElementById('prompt').textContent='🏆';
+  document.getElementById('question').textContent = score>=70 ? '恭喜過關！' : '再練一次就會更熟！';
+  document.getElementById('options').innerHTML = `<div style="text-align:center;font-size:22px;margin:20px">總分：${score}</div><div style="text-align:center"><button onclick="startGame(currentMode)">重玩本關</button></div>`;
+  document.getElementById('result').textContent='';
+  document.getElementById('hint').textContent='建議先從字母村與音符森林開始，再進入佛學詞彙。';
+  document.getElementById('nextBtn').disabled=true;
+}
+function resetToMenu(){
+  document.querySelector('.intro').style.display='block';
+  document.getElementById('game').style.display='none';
+}
+</script>
+</body>
+</html>
